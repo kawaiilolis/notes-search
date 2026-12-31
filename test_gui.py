@@ -224,6 +224,48 @@ class GuiTests(unittest.TestCase):
             [("01", "Beta")],
         )
 
+    def test_long_title_gets_horizontal_scroll_room(self) -> None:
+        notes_db.add_note("Short", "a")
+        self.app.refresh_notes()
+        short_width = int(self.app.note_list.column("title", "width"))
+        self.assertTrue(str(self.app.note_list.cget("xscrollcommand")))
+
+        long_title = "Một tiêu đề rất dài cần thanh cuộn ngang để đọc hết " * 3
+        notes_db.add_note(long_title, "b")
+        self.app.refresh_notes()
+        long_width = int(self.app.note_list.column("title", "width"))
+        self.assertGreater(long_width, short_width)
+        self.assertGreater(long_width, 500)
+        self.assertEqual(int(self.app.note_list.column("number", "width")), 46)
+        self.assertFalse(self.app.note_list.column("title", "stretch"))
+
+        # Removing the long note shrinks the column back to the viewport width.
+        notes_db.delete_note(notes_db.list_notes()[0][0])
+        self.app.refresh_notes()
+        self.assertEqual(int(self.app.note_list.column("title", "width")), short_width)
+
+    def test_wide_title_column_does_not_squeeze_detail_pane(self) -> None:
+        notes_db.add_note("Short", "a")
+        self.root.deiconify()
+        self.root.geometry("1060x700+40+40")
+        self.root.update()
+        self.app.refresh_notes()
+        self.root.update()
+        list_width_before = self.app.note_list.winfo_width()
+        detail_before = self.app.detail_text.winfo_width()
+
+        notes_db.add_note("Một tiêu đề rất dài cần thanh cuộn ngang để đọc hết " * 3, "b")
+        self.app.refresh_notes()
+        self.root.update()
+        self.assertGreater(
+            int(self.app.note_list.column("title", "width")), list_width_before
+        )
+        self.assertAlmostEqual(
+            self.app.note_list.winfo_width(), list_width_before, delta=2
+        )
+        self.assertAlmostEqual(self.app.detail_text.winfo_width(), detail_before, delta=2)
+        self.assertGreater(self.app.detail_text.winfo_width(), 300)
+
     def test_delete_cancelled_keeps_note(self) -> None:
         notes_db.add_note("Alpha", "a")
         self.app.refresh_notes()

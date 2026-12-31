@@ -6,6 +6,7 @@ import ctypes
 import sqlite3
 import sys
 import tkinter as tk
+import tkinter.font as tkfont
 from collections.abc import Callable
 from functools import partial
 from tkinter import ttk
@@ -123,6 +124,10 @@ class NotesApp:
         self._edit_snapshot: tuple[str, str] | None = None
         self._search_after_id: str | None = None
         self._detail_wraplength = 380
+        self._note_font = tkfont.Font(family="Segoe UI", size=11)
+        self._title_text_width = 0
+        self._title_column_width = 220
+        self._list_viewport_width = 300
 
         self.search_var: tk.StringVar = tk.StringVar()
         self.selected_title: tk.StringVar = tk.StringVar(value="Select a note")
@@ -192,8 +197,9 @@ class NotesApp:
         # Notes area
         notes_area = ttk.Frame(container)
         notes_area.grid(row=2, column=0, sticky="nsew", pady=(0, 12))
-        notes_area.columnconfigure(0, weight=2, minsize=290)
-        notes_area.columnconfigure(1, weight=3, minsize=360)
+        # uniform="panes" keeps the 2:3 split stable even when a long note title widens the list column.
+        notes_area.columnconfigure(0, weight=2, minsize=290, uniform="panes")
+        notes_area.columnconfigure(1, weight=3, minsize=360, uniform="panes")
         notes_area.rowconfigure(0, weight=1)
 
         list_frame = ttk.LabelFrame(notes_area, text="Notes", padding=10)
@@ -211,16 +217,25 @@ class NotesApp:
         self.note_list.column(
             "number", width=46, minwidth=46, stretch=False, anchor="center"
         )
-        self.note_list.column("title", width=220, minwidth=160, stretch=True, anchor="w")
+        self.note_list.column(
+            "title", width=self._title_column_width, minwidth=160, stretch=False, anchor="w"
+        )
         self.note_list.grid(row=0, column=0, sticky="nsew")
         self.note_list.bind("<<TreeviewSelect>>", self.show_selected_note)
         self.note_list.bind("<Double-Button-1>", self._on_list_double_click)
         self.note_list.bind("<Delete>", self._on_delete_key)
+        self.note_list.bind("<Configure>", self._resize_title_column)
         list_vscroll = ttk.Scrollbar(
             list_frame, orient="vertical", command=self.note_list.yview
         )
         list_vscroll.grid(row=0, column=1, sticky="ns")
-        self.note_list.configure(yscrollcommand=list_vscroll.set)
+        list_hscroll = ttk.Scrollbar(
+            list_frame, orient="horizontal", command=self.note_list.xview
+        )
+        list_hscroll.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+        self.note_list.configure(
+            yscrollcommand=list_vscroll.set, xscrollcommand=list_hscroll.set
+        )
 
         detail_frame = ttk.LabelFrame(notes_area, text="Note details", padding=10)
         detail_frame.grid(row=0, column=1, sticky="nsew")
@@ -356,6 +371,18 @@ class NotesApp:
         ).grid(row=0, column=1, sticky="e")
 
         self._set_detail_actions_enabled(False)
+
+    def _resize_title_column(self, event: tk.Event[tk.Misc] | None = None) -> None:
+        """Fit the title column to the widest title so long titles can be scrolled into view."""
+        width = event.width if event is not None else self.note_list.winfo_width()
+        if width > 1:
+            self._list_viewport_width = width
+        number_width = 46
+        viewport_width = self._list_viewport_width - number_width - 2
+        wanted = max(viewport_width, self._title_text_width + 36, 160)
+        if wanted != self._title_column_width:
+            self._title_column_width = wanted
+            self.note_list.column("title", width=wanted)
 
     def _resize_detail_header(self, event: tk.Event[tk.Misc]) -> None:
         available = max(
@@ -834,15 +861,21 @@ class NotesApp:
             return
 
         self.note_list.delete(*self.note_list.get_children())
+        title_widths: list[int] = []
         for index, note in enumerate(self.notes):
             number = f"{index + 1:02d}" if index < 99 else str(index + 1)
+            title = note[1].replace("\n", " ")
+            title_widths.append(self._note_font.measure(title))
             self.note_list.insert(
                 "",
                 "end",
                 iid=str(index),
-                values=(number, note[1].replace("\n", " ")),
+                values=(number, title),
                 tags=("odd" if index % 2 else "even",),
             )
+        self._title_text_width = max(title_widths, default=0)
+        self._resize_title_column()
+        self.note_list.xview_moveto(0.0)
 
         target_index: int | None = None
         if keep_id is not None:

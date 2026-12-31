@@ -26,7 +26,8 @@ Hoặc nhấp đúp **`run.bat`** để mở ứng dụng không kèm cửa sổ
   - Từ khóa khớp trong nội dung được **tô sáng** ở khung chi tiết.
 - **Show all** xóa từ khóa và hiện tất cả ghi chú; **Esc** trong ô tìm kiếm (khi đang có từ khóa) cũng xóa từ khóa.
 - Danh sách ghi chú sắp xếp theo **lần cập nhật gần nhất**; tự động chọn ghi chú mới nhất (hoặc kết quả đầu tiên khi tìm kiếm).
-- Danh sách dùng các **hàng có đánh số** (`01`, `02`, ...), chiều cao thoáng và **nền xen kẽ** để dễ phân biệt từng ghi chú; số thứ tự đánh lại từ `01` theo danh sách đang hiển thị. Tiêu đề quá dài được cắt gọn trong danh sách, xem đầy đủ ở khung chi tiết.
+- Danh sách dùng các **hàng có đánh số** (`01`, `02`, ...), chiều cao thoáng và **nền xen kẽ** để dễ phân biệt từng ghi chú; số thứ tự đánh lại từ `01` theo danh sách đang hiển thị.
+- **Thanh cuộn ngang** trong khung Notes: cột tiêu đề tự mở rộng theo tiêu đề dài nhất nên kéo ngang là đọc được trọn tiêu đề (không bị che mất phần sau).
 - Khung chi tiết hiển thị: tiêu đề (tự xuống dòng nếu dài), thời gian cập nhật, số từ, số ký tự; nút **Copy**, **Edit**, **Delete**.
 - Form thêm/sửa ghi chú:
   - Giữ nguyên bộ lọc đang tìm khi sửa ghi chú; tự chọn ghi chú vừa lưu.
