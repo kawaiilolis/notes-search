@@ -55,7 +55,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.app.current_note_id, self.app.notes[0][0])
         self.assertEqual(self.app.selected_title.get(), "First note")
         self.assertEqual(self.app.detail_text.get("1.0", "end-1c"), "Hello world")
-        self.assertEqual(self.app.note_list.curselection(), (0,))
+        self.assertEqual(self.app.note_list.selection(), ("0",))
         self.assertEqual(self.app.status_var.get(), "Note saved")
         self.assertEqual(self.app.title_entry.get(), "")
         self.assertEqual(self.app.new_note_text.get("1.0", "end-1c"), "")
@@ -122,7 +122,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.app.current_note_id, first)  # kept even though Beta is on top
         self.assertEqual(self.app.selected_title.get(), "Alpha")
         self.assertEqual([note[0] for note in self.app.notes], [second, first])
-        self.assertEqual(self.app.note_list.curselection(), (1,))
+        self.assertEqual(self.app.note_list.selection(), ("1",))
 
     def test_edit_keeps_filter_and_updates_note(self) -> None:
         note_id = notes_db.add_note("Alpha", "original content")
@@ -131,7 +131,7 @@ class GuiTests(unittest.TestCase):
         self.app.search_var.set("alp")
         self.app.search_now()
         self.assertEqual(len(self.app.notes), 1)
-        self.app.note_list.selection_set(0)
+        self.app.note_list.selection_set("0")
         self.app.show_selected_note()
 
         self.app.edit_selected()
@@ -168,7 +168,7 @@ class GuiTests(unittest.TestCase):
         notes_db.add_note("Beta", "b")
         self.app.refresh_notes()
         self.fill_form("Draft", "unsaved")
-        self.app.note_list.selection_set(0)
+        self.app.note_list.selection_set("0")
         self.app.show_selected_note()
 
         self.confirm_answer = False
@@ -188,7 +188,7 @@ class GuiTests(unittest.TestCase):
         notes_db.add_note("Gamma", "c")
         self.app.refresh_notes()
         self.assertEqual([note[1] for note in self.app.notes], ["Gamma", "Beta", "Alpha"])
-        self.app.note_list.selection_set(0)
+        self.app.note_list.selection_set("0")
         self.app.show_selected_note()
         self.confirm_answer = True
         self.app.delete_selected()
@@ -198,10 +198,36 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.app.current_note_id, self.app.notes[0][0])
         self.assertEqual(self.app.selected_title.get(), "Beta")
 
+    def test_notes_are_numbered_and_alternate_rows(self) -> None:
+        notes_db.add_note("Alpha", "a")
+        notes_db.add_note("Beta", "b")
+        notes_db.add_note("Gamma", "c")
+        self.app.refresh_notes()
+
+        children = self.app.note_list.get_children()
+        self.assertEqual(children, ("0", "1", "2"))
+        self.assertEqual(
+            [self.app.note_list.item(iid, "values") for iid in children],
+            [("01", "Gamma"), ("02", "Beta"), ("03", "Alpha")],
+        )
+        self.assertEqual(
+            [tuple(self.app.note_list.item(iid, "tags")) for iid in children],
+            [("even",), ("odd",), ("even",)],
+        )
+        self.assertEqual(self.app.note_list.item("0", "text"), "")
+
+        # Row numbers restart from 01 for the filtered result list.
+        self.app.search_var.set("beta")
+        self.app.search_now()
+        self.assertEqual(
+            [self.app.note_list.item(iid, "values") for iid in self.app.note_list.get_children()],
+            [("01", "Beta")],
+        )
+
     def test_delete_cancelled_keeps_note(self) -> None:
         notes_db.add_note("Alpha", "a")
         self.app.refresh_notes()
-        self.app.note_list.selection_set(0)
+        self.app.note_list.selection_set("0")
         self.app.show_selected_note()
         self.confirm_answer = False
         self.app.delete_selected()
@@ -211,7 +237,7 @@ class GuiTests(unittest.TestCase):
     def test_copy_selected(self) -> None:
         notes_db.add_note("Alpha", "copy this text")
         self.app.refresh_notes()
-        self.app.note_list.selection_set(0)
+        self.app.note_list.selection_set("0")
         self.app.show_selected_note()
         self.app.copy_selected()
         self.assertEqual(self.root.clipboard_get(), "copy this text")
@@ -221,8 +247,12 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.app.theme, "dark")
         self.assertEqual(self.root.cget("bg"), gui.THEMES["dark"]["bg"])
         self.assertEqual(self.app.theme_button_var.get(), "Light theme")
+        style = gui.ttk.Style(self.root)
         self.assertEqual(
-            str(self.app.note_list.cget("background")), gui.THEMES["dark"]["field"]
+            style.lookup("Notes.Treeview", "background"), gui.THEMES["dark"]["field"]
+        )
+        self.assertEqual(
+            style.lookup("Notes.Treeview", "rowheight"), 38
         )
 
         self.app.toggle_theme()
@@ -232,9 +262,15 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(
             str(self.app.new_note_text.cget("background")), gui.THEMES["light"]["field"]
         )
-        style = gui.ttk.Style(self.root)
         self.assertEqual(
             style.lookup("Accent.TButton", "background"), gui.THEMES["light"]["accent"]
+        )
+        self.assertEqual(
+            style.lookup("Notes.Treeview", "background"), gui.THEMES["light"]["field"]
+        )
+        self.assertEqual(
+            str(self.app.note_list.tag_configure("odd", "background")),
+            gui.THEMES["light"]["row_odd"],
         )
 
         self.app.toggle_theme()
@@ -253,7 +289,7 @@ class GuiTests(unittest.TestCase):
     def test_escape_cancels_edit(self) -> None:
         notes_db.add_note("Alpha", "a")
         self.app.refresh_notes()
-        self.app.note_list.selection_set(0)
+        self.app.note_list.selection_set("0")
         self.app.show_selected_note()
         self.app.edit_selected()
         self.app.on_escape()

@@ -28,6 +28,7 @@ THEMES: dict[ThemeName, dict[str, str]] = {
     "dark": {
         "bg": "#15171b",
         "field": "#1f2329",
+        "row_odd": "#262b34",
         "border": "#333a45",
         "text": "#e7eaef",
         "muted": "#8f98a6",
@@ -48,6 +49,7 @@ THEMES: dict[ThemeName, dict[str, str]] = {
     "light": {
         "bg": "#f1f4f8",
         "field": "#ffffff",
+        "row_odd": "#f2f5fa",
         "border": "#c9d1dc",
         "text": "#18202c",
         "muted": "#5f6b7a",
@@ -198,36 +200,27 @@ class NotesApp:
         list_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         list_frame.rowconfigure(0, weight=1)
         list_frame.columnconfigure(0, weight=1)
-        self.note_list = tk.Listbox(
+        self.note_list = ttk.Treeview(
             list_frame,
-            activestyle="none",
-            selectmode=tk.BROWSE,
-            exportselection=False,
-            font=("Segoe UI", 11),
-            width=30,
-            relief="flat",
-            borderwidth=0,
-            highlightthickness=1,
+            columns=("number", "title"),
+            show="",
+            selectmode="browse",
+            style="Notes.Treeview",
+            height=8,
         )
+        self.note_list.column(
+            "number", width=46, minwidth=46, stretch=False, anchor="center"
+        )
+        self.note_list.column("title", width=220, minwidth=160, stretch=True, anchor="w")
         self.note_list.grid(row=0, column=0, sticky="nsew")
-        self.note_list.bind("<<ListboxSelect>>", self.show_selected_note)
+        self.note_list.bind("<<TreeviewSelect>>", self.show_selected_note)
         self.note_list.bind("<Double-Button-1>", self._on_list_double_click)
         self.note_list.bind("<Delete>", self._on_delete_key)
         list_vscroll = ttk.Scrollbar(
-            list_frame,
-            orient="vertical",
-            command=partial(self.scroll_widget, self.note_list, "y"),
+            list_frame, orient="vertical", command=self.note_list.yview
         )
         list_vscroll.grid(row=0, column=1, sticky="ns")
-        list_hscroll = ttk.Scrollbar(
-            list_frame,
-            orient="horizontal",
-            command=partial(self.scroll_widget, self.note_list, "x"),
-        )
-        list_hscroll.grid(row=1, column=0, sticky="ew", pady=(4, 0))
-        self.note_list.configure(
-            yscrollcommand=list_vscroll.set, xscrollcommand=list_hscroll.set
-        )
+        self.note_list.configure(yscrollcommand=list_vscroll.set)
 
         detail_frame = ttk.LabelFrame(notes_area, text="Note details", padding=10)
         detail_frame.grid(row=0, column=1, sticky="nsew")
@@ -605,20 +598,31 @@ class NotesApp:
                 arrowcolor=[("pressed", p["text"]), ("active", p["text"])],
             )
 
+        # Numbered, roomy note rows: no tree column, no border, alternating row shading.
+        style.layout("Notes.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
+        style.configure(
+            "Notes.Treeview",
+            background=p["field"],
+            fieldbackground=p["field"],
+            foreground=p["text"],
+            bordercolor=p["field"],
+            lightcolor=p["field"],
+            darkcolor=p["field"],
+            borderwidth=0,
+            relief="flat",
+            rowheight=38,
+            font=("Segoe UI", 11),
+        )
+        style.map(
+            "Notes.Treeview",
+            background=[("selected", p["select"])],
+            foreground=[("selected", p["select_text"])],
+        )
+        self.note_list.tag_configure("even", background=p["field"])
+        self.note_list.tag_configure("odd", background=p["row_odd"])
+
         # Classic tk widgets do not follow ttk styles.
         self.root.configure(bg=p["bg"])
-        self.note_list.configure(
-            background=p["field"],
-            foreground=p["text"],
-            selectbackground=p["select"],
-            selectforeground=p["select_text"],
-            highlightbackground=p["border"],
-            highlightcolor=p["accent"],
-            highlightthickness=1,
-            relief="flat",
-            borderwidth=0,
-            selectborderwidth=0,
-        )
         for widget, focus_color in (
             (self.detail_text, p["border"]),
             (self.new_note_text, p["accent"]),
@@ -829,9 +833,16 @@ class NotesApp:
             self._error("Could not load notes", str(error))
             return
 
-        self.note_list.delete(0, tk.END)
-        for note in self.notes:
-            self.note_list.insert(tk.END, note[1].replace("\n", " "))
+        self.note_list.delete(*self.note_list.get_children())
+        for index, note in enumerate(self.notes):
+            number = f"{index + 1:02d}" if index < 99 else str(index + 1)
+            self.note_list.insert(
+                "",
+                "end",
+                iid=str(index),
+                values=(number, note[1].replace("\n", " ")),
+                tags=("odd" if index % 2 else "even",),
+            )
 
         target_index: int | None = None
         if keep_id is not None:
@@ -845,9 +856,10 @@ class NotesApp:
             target_index = max(0, min(fallback, len(self.notes) - 1))
 
         if target_index is not None:
-            self.note_list.selection_set(target_index)
-            self.note_list.activate(target_index)
-            self.note_list.see(target_index)
+            iid = str(target_index)
+            self.note_list.selection_set(iid)
+            self.note_list.focus(iid)
+            self.note_list.see(iid)
             self.show_selected_note()
         else:
             placeholder_title, placeholder_text = self._empty_state(query)
@@ -884,13 +896,11 @@ class NotesApp:
         self.root.tk.call(widget, f"{axis}view", *arguments)
 
     def selected_note_indices(self) -> tuple[int, ...]:
-        selection = cast(
-            tuple[str, ...], self.root.tk.call(self.note_list, "curselection")
-        )
+        selection = cast(tuple[str, ...], self.note_list.selection())
         return tuple(
-            int(index)
-            for index in selection
-            if 0 <= int(index) < len(self.notes)
+            int(iid)
+            for iid in selection
+            if iid.isdigit() and 0 <= int(iid) < len(self.notes)
         )
 
     def show_selected_note(self, event: tk.Event[tk.Misc] | None = None) -> None:

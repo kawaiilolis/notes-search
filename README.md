@@ -24,8 +24,9 @@ Hoặc nhấp đúp **`run.bat`** để mở ứng dụng không kèm cửa sổ
   - Nhiều từ cùng lúc: ghi chú phải chứa tất cả các từ (vd `ke hoach thu vien`).
   - `%` và `_` được hiểu đúng nghĩa đen (không còn bị coi là ký tự đại diện).
   - Từ khóa khớp trong nội dung được **tô sáng** ở khung chi tiết.
-- **Show all** xóa từ khóa và hiện tất cả ghi chú; **Esc** trong ô tìm kiếm cũng xóa từ khóa.
-- Danh sách sắp xếp theo **lần cập nhật gần nhất**; tự động chọn ghi chú mới nhất (hoặc kết quả đầu tiên khi tìm kiếm).
+- **Show all** xóa từ khóa và hiện tất cả ghi chú; **Esc** trong ô tìm kiếm (khi đang có từ khóa) cũng xóa từ khóa.
+- Danh sách ghi chú sắp xếp theo **lần cập nhật gần nhất**; tự động chọn ghi chú mới nhất (hoặc kết quả đầu tiên khi tìm kiếm).
+- Danh sách dùng các **hàng có đánh số** (`01`, `02`, ...), chiều cao thoáng và **nền xen kẽ** để dễ phân biệt từng ghi chú; số thứ tự đánh lại từ `01` theo danh sách đang hiển thị. Tiêu đề quá dài được cắt gọn trong danh sách, xem đầy đủ ở khung chi tiết.
 - Khung chi tiết hiển thị: tiêu đề (tự xuống dòng nếu dài), thời gian cập nhật, số từ, số ký tự; nút **Copy**, **Edit**, **Delete**.
 - Form thêm/sửa ghi chú:
   - Giữ nguyên bộ lọc đang tìm khi sửa ghi chú; tự chọn ghi chú vừa lưu.
@@ -44,7 +45,7 @@ Hoặc nhấp đúp **`run.bat`** để mở ứng dụng không kèm cửa sổ
 | `Ctrl+S` | Lưu / cập nhật ghi chú (trong ô Note cũng dùng được `Ctrl+Enter`) |
 | `Delete` | Xóa ghi chú đang chọn (khi danh sách đang focus) |
 | `F5` | Tải lại danh sách |
-| `Esc` | Hủy sửa khi đang sửa; nếu không thì thoát app (chỉ hỏi khi form còn chữ chưa lưu) |
+| `Esc` | Hủy sửa khi đang sửa (hỏi nếu đã sửa nội dung); nếu không thì thoát app (chỉ hỏi khi form còn chữ chưa lưu) |
 | Nhấp đúp ghi chú | Mở ghi chú vào form để sửa |
 
 ## Dữ liệu
